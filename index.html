@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Negocio en Números - Mentor IA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --verde: #0F7A5A; --verde-claro: #E6F5F0; --verde-medio: #1D9E75;
+            --rojo: #C0392B; --rojo-claro: #FDECEA; --amarillo: #D4830A;
+            --azul: #1A5276; --gris-fondo: #F2F2F7; --blanco: #FFFFFF;
+            --font-titulo: 'Sora', sans-serif; --font-cuerpo: 'DM Sans', sans-serif;
+            --radio: 14px; --sombra: 0 2px 16px rgba(0,0,0,0.08);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font-cuerpo); background: var(--gris-fondo); color: #1C1C1E; }
+
+        /* Estilos de la Interfaz */
+        .header { background: var(--verde); padding: 15px; color: white; position: sticky; top: 0; z-index: 100; text-align: center; }
+        .tabs { display: flex; background: white; overflow-x: auto; border-bottom: 1px solid #ddd; }
+        .tab { flex: 1; padding: 15px; text-align: center; cursor: pointer; font-size: 14px; font-weight: 600; color: #8E8E93; }
+        .tab.activa { color: var(--verde); border-bottom: 3px solid var(--verde); }
+
+        .contenido { max-width: 800px; margin: 0 auto; padding: 20px; }
+        .panel { display: none; }
+        .panel.activo { display: block; }
+
+        .tarjeta { background: white; border-radius: var(--radio); padding: 20px; box-shadow: var(--sombra); margin-bottom: 20px; }
+        .btn { padding: 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; width: 100%; transition: 0.3s; }
+        .btn-primario { background: var(--verde); color: white; }
+        .btn-excel { background: var(--azul); color: white; margin-bottom: 15px; }
+
+        /* Metricas */
+        .metricas { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .metrica { padding: 15px; border-radius: 12px; border-left: 5px solid var(--verde); background: white; }
+        
+        /* Chat */
+        .chat-mensajes { height: 300px; overflow-y: auto; border: 1px solid #eee; padding: 10px; margin-bottom: 10px; border-radius: 8px; }
+        .msg { margin-bottom: 10px; padding: 10px; border-radius: 10px; font-size: 14px; line-height: 1.4; }
+        .msg-usuario { background: var(--verde-claro); align-self: flex-end; }
+        .msg-ia { background: #f0f0f0; }
+
+        input, select, textarea { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h2 id="nombre-app">📊 Mi Negocio en Números</h2>
+</div>
+
+<div class="tabs">
+    <div class="tab activa" onclick="cambiarTab('inicio')">Inicio</div>
+    <div class="tab" onclick="cambiarTab('registros')">Registros</div>
+    <div class="tab" onclick="cambiarTab('pe')">Equilibrio</div>
+    <div class="tab" onclick="cambiarTab('ia')">Consultor IA</div>
+</div>
+
+<div class="contenido">
+    
+    <!-- PANEL INICIO -->
+    <div class="panel activo" id="panel-inicio">
+        <div class="tarjeta" style="background: var(--verde); color: white;">
+            <h3>¡Bienvenido Mentor!</h3>
+            <p>Analiza la salud financiera de tu microempresa en tiempo real.</p>
+        </div>
+        <div class="metricas" id="metricas-grid">
+            <!-- Se llena con JS -->
+        </div>
+    </div>
+
+    <!-- PANEL REGISTROS -->
+    <div class="panel" id="panel-registros">
+        <div class="tarjeta">
+            <h3>Cargar Datos</h3>
+            <p style="font-size: 12px; color: #666; margin-bottom: 10px;">Puedes cargar un Excel con columnas: Descripción, Tipo, Monto, Fecha</p>
+            <input type="file" id="excel-file" accept=".xlsx, .xls, .csv">
+            <button class="btn btn-excel" onclick="cargarExcel()">📂 Importar desde Excel</button>
+            
+            <hr><br>
+            
+            <h3>Registro Manual</h3>
+            <input type="text" id="reg-desc" placeholder="Descripción (Ej: Venta de pan)">
+            <input type="number" id="reg-monto" placeholder="Monto ($)">
+            <select id="reg-tipo">
+                <option value="ingreso">💰 Ingreso</option>
+                <option value="fijo">🏠 Gasto Fijo (Arriendo, servicios)</option>
+                <option value="variable">🛒 Gasto Variable (Insumos)</option>
+            </select>
+            <input type="date" id="reg-fecha">
+            <button class="btn btn-primario" onclick="agregarRegistro()">Guardar Movimiento</button>
+        </div>
+    </div>
+
+    <!-- PANEL PUNTO DE EQUILIBRIO -->
+    <div class="panel" id="panel-pe">
+        <div class="tarjeta">
+            <h3>Calculadora de Supervivencia</h3>
+            <label>Precio de Venta Promedio</label>
+            <input type="number" id="pe-precio" value="50000" oninput="calcularPE()">
+            <label>Costo de producirlo (Unitario)</label>
+            <input type="number" id="pe-cvu" value="20000" oninput="calcularPE()">
+            <label>Gastos fijos mensuales</label>
+            <input type="number" id="pe-fijos" value="1500000" oninput="calcularPE()">
+            
+            <div style="text-align: center; margin-top: 20px; padding: 20px; background: var(--verde-claro); border-radius: 10px;">
+                <p>Debes vender mínimo:</p>
+                <h2 id="pe-resultado" style="color: var(--verde);">0</h2>
+                <p>unidades al mes para no perder dinero.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL IA -->
+    <div class="panel" id="panel-ia">
+        <div class="tarjeta">
+            <h3>Consultor Financiero IA</h3>
+            <div class="chat-mensajes" id="chat-mensajes">
+                <div class="msg msg-ia">Hola, soy tu consultor. Basado en tus registros de Excel, puedo decirte cómo mejorar tu margen. ¿Qué quieres saber?</div>
+            </div>
+            <textarea id="chat-input" placeholder="Pregúntame: ¿Cómo puedo reducir mis gastos fijos?"></textarea>
+            <button class="btn btn-primario" onclick="enviarChat()">Consultar a la IA</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let registros = JSON.parse(localStorage.getItem('negocio_registros') || '[]');
+    let siguienteId = registros.length + 1;
+
+    function cambiarTab(id) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('activo'));
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('activa'));
+        document.getElementById('panel-' + id).classList.add('activo');
+        event.currentTarget.classList.add('activa');
+        if(id === 'inicio') actualizarMetricas();
+    }
+
+    function agregarRegistro() {
+        const desc = document.getElementById('reg-desc').value;
+        const monto = parseFloat(document.getElementById('reg-monto').value);
+        const tipo = document.getElementById('reg-tipo').value;
+        const fecha = document.getElementById('reg-fecha').value;
+
+        if(!desc || !monto) return alert("Completa los datos");
+
+        registros.push({ id: siguienteId++, desc, monto, tipo, fecha });
+        localStorage.setItem('negocio_registros', JSON.stringify(registros));
+        alert("¡Registro guardado!");
+        actualizarMetricas();
+    }
+
+    function cargarExcel() {
+        const file = document.getElementById('excel-file').files[0];
+        if(!file) return alert("Selecciona un archivo");
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, {type: 'array'});
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const json = XLSX.utils.sheet_to_json(sheet);
+
+            json.forEach(fila => {
+                registros.push({
+                    id: siguienteId++,
+                    desc: fila.Descripción || "Carga Excel",
+                    monto: parseFloat(fila.Monto || 0),
+                    tipo: (fila.Tipo || "variable").toLowerCase(),
+                    fecha: fila.Fecha || new Date().toISOString().slice(0,10)
+                });
+            });
+            localStorage.setItem('negocio_registros', JSON.stringify(registros));
+            alert("Excel cargado con éxito");
+            actualizarMetricas();
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function actualizarMetricas() {
+        const ingresos = registros.filter(r => r.tipo === 'ingreso').reduce((s, r) => s + r.monto, 0);
+        const gastos = registros.filter(r => r.tipo !== 'ingreso').reduce((s, r) => s + r.monto, 0);
+        const flujo = ingresos - gastos;
+
+        const grid = document.getElementById('metricas-grid');
+        grid.innerHTML = `
+            <div class="metrica"><h4>Ingresos</h4><p>$${ingresos.toLocaleString()}</p></div>
+            <div class="metrica" style="border-color: var(--rojo)"><h4>Gastos</h4><p>$${gastos.toLocaleString()}</p></div>
+            <div class="metrica" style="border-color: var(--azul)"><h4>Flujo Caja</h4><p>$${flujo.toLocaleString()}</p></div>
+            <div class="metrica" style="border-color: var(--amarillo)"><h4>Margen</h4><p>${ingresos > 0 ? Math.round((flujo/ingresos)*100) : 0}%</p></div>
+        `;
+    }
+
+    function calcularPE() {
+        const p = parseFloat(document.getElementById('pe-precio').value);
+        const cvu = parseFloat(document.getElementById('pe-cvu').value);
+        const fijos = parseFloat(document.getElementById('pe-fijos').value);
+        
+        const pe = fijos / (p - cvu);
+        document.getElementById('pe-resultado').innerText = isFinite(pe) ? Math.ceil(pe) : 0;
+    }
+
+    function enviarChat() {
+        const input = document.getElementById('chat-input');
+        const container = document.getElementById('chat-mensajes');
+        if(!input.value) return;
+
+        container.innerHTML += `<div class="msg msg-usuario">${input.value}</div>`;
+        
+        // Simulación de respuesta IA basada en contexto
+        setTimeout(() => {
+            container.innerHTML += `<div class="msg msg-ia"><strong>Consejo Mentor:</strong> He analizado tus datos. Veo que tu flujo de caja es de $${(registros.filter(r=>r.tipo==='ingreso').reduce((s,r)=>s+r.monto,0) - registros.filter(r=>r.tipo!=='ingreso').reduce((s,r)=>s+r.monto,0)).toLocaleString()}. Te sugiero renegociar con proveedores para bajar tus gastos variables.</div>`;
+            container.scrollTop = container.scrollHeight;
+        }, 1000);
+        
+        input.value = "";
+    }
+
+    window.onload = actualizarMetricas;
+</script>
+
+</body>
+</html>
